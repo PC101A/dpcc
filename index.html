@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DPCC – Digital Project Control Centre</title>
+<meta name="theme-color" content="#0f1c2e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f1c2e'/%3E%3Cpath d='M7 21a9 9 0 0 1 18 0' fill='none' stroke='%232dd4bf' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M16 21l5-6' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --bg:#f3f5f8; --card:#fff; --ink:#0f1c2e; --ink2:#46566b; --ink3:#8391a3; --line:#e3e8ef; --line2:#eef1f5;
+  --navy:#0f1c2e; --accent:#0d9488; --accent-soft:#e6f6f4;
+  --grey:#64748b; --grey-soft:#eef1f5; --blue:#2563eb; --blue-soft:#e8f0fe; --amber:#b45309; --amber-soft:#fef3e2;
+  --red:#dc2626; --red-soft:#fdecec; --green:#15803d; --green-soft:#e7f6ec; --teal:#0d9488; --teal-soft:#e6f6f4;
+  --violet:#7c3aed; --violet-soft:#f1eafe;
+  --r:14px; --shadow:0 1px 2px rgba(15,28,46,.05),0 4px 16px rgba(15,28,46,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.hidden{display:none!important}
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:0 20px;padding-top:env(safe-area-inset-top)}
+.top-in{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:18px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;letter-spacing:.06em}
+.brand small{display:block;font-weight:500;letter-spacing:0;color:#9fb0c6;font-size:11px;margin-top:-2px}
+.nav{display:flex;gap:4px;margin-left:12px}
+.nav a{padding:7px 12px;border-radius:9px;text-decoration:none;color:#c6d2e1;font-weight:500}
+.nav a.on,.nav a:hover{background:rgba(255,255,255,.09);color:#fff}
+.top-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#c9d3df}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#0b7f75}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:var(--grey-soft)}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+header .btn.ghost{color:#c6d2e1}
+header .btn.ghost:hover{background:rgba(255,255,255,.09);color:#fff}
+main{max-width:1320px;margin:0 auto;padding:22px 20px 60px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:15px;margin:0;letter-spacing:-.005em}
+.sub{color:var(--ink2)}
+.muted{color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.panel{padding:16px 18px}
+.panel-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.panel-h .count{background:var(--grey-soft);color:var(--ink2);border-radius:20px;padding:1px 8px;font-size:12px;font-weight:600}
+.panel-h .right{margin-left:auto}
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0 18px}
+.kpi{padding:14px 16px}
+.kpi .v{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.kpi .l{color:var(--ink2);font-size:12.5px;margin-top:3px}
+.kpi.alert .v{color:var(--red)}
+.kpi .bar{margin-top:8px}
+/* layout */
+.home{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+.side{display:flex;flex-direction:column;gap:18px}
+/* project cards */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.pcard{padding:16px;cursor:pointer;transition:border-color .15s,transform .15s;text-decoration:none;display:block}
+.pcard:hover{border-color:#b9c6d6;transform:translateY(-1px)}
+.pcard .t{display:flex;align-items:flex-start;gap:8px}
+.pcard .name{font-weight:650;font-size:15px;flex:1}
+.pcard .desc{color:var(--ink2);font-size:12.5px;margin:4px 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.pcard .stage{font-size:12.5px;color:var(--ink2);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.pcard .stage b{color:var(--ink);font-weight:600}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:12px;font-size:12px;color:var(--ink2)}
+.meta b{color:var(--ink);font-weight:600}
+.meta .full{grid-column:1/-1}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-not_started{background:var(--grey-soft);color:var(--grey)}
+.s-in_progress{background:var(--blue-soft);color:var(--blue)}
+.s-on_track{background:var(--teal-soft);color:var(--teal)}
+.s-on_hold{background:var(--amber-soft);color:var(--amber)}
+.s-at_risk{background:var(--red-soft);color:var(--red)}
+.s-completed{background:var(--green-soft);color:var(--green)}
+.bar{height:7px;background:var(--line2);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.bar.big{height:10px}
+.pct{font-weight:700}
+.dots{display:flex;gap:3px;margin:8px 0 2px}
+.dots span{flex:1;height:4px;border-radius:3px;background:var(--line)}
+.dots span.d{background:var(--accent)}
+.dots span.c{background:var(--navy)}
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.p-low{background:var(--grey-soft);color:var(--grey)}
+.p-medium{background:var(--blue-soft);color:var(--blue)}
+.p-high{background:var(--amber-soft);color:var(--amber)}
+.p-critical{background:var(--red-soft);color:var(--red)}
+.due-over{background:var(--red-soft);color:var(--red)}
+.due-soon{background:var(--amber-soft);color:var(--amber)}
+.due-ok{background:var(--grey-soft);color:var(--ink2)}
+.due-done{background:var(--green-soft);color:var(--green)}
+/* actions list */
+.alist{display:flex;flex-direction:column}
+.aitem{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line2)}
+.aitem:first-child{border-top:0;padding-top:2px}
+.aitem .body{flex:1;min-width:0;cursor:pointer}
+.aitem .tt{font-weight:600;line-height:1.3}
+.aitem .proj{font-size:12px;color:var(--ink3);margin:2px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aitem .chips{display:flex;gap:5px;flex-wrap:wrap}
+.tick{width:26px;height:26px;border-radius:50%;border:2px solid #c8d1dc;background:#fff;cursor:pointer;flex:none;display:grid;place-items:center;color:transparent;margin-top:1px}
+.tick:hover{border-color:var(--green);color:var(--green)}
+.tick svg{width:14px;height:14px}
+/* activity */
+.alog{display:flex;flex-direction:column;max-height:560px;overflow:auto;margin-right:-8px;padding-right:8px}
+.aday{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:10px 0 4px}
+.aday:first-child{margin-top:0}
+.lrow{display:flex;gap:10px;padding:6px 0;font-size:13px}
+.lrow .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:6px;flex:none}
+.lrow .dot.task{background:var(--blue)}.lrow .dot.milestones{background:var(--violet)}.lrow .dot.task_updates{background:var(--amber)}.lrow .dot.stages{background:var(--grey)}
+.lrow .when{color:var(--ink3);font-size:12px;white-space:nowrap;margin-left:auto;padding-left:8px}
+.lrow .pn{color:var(--ink3);font-size:12px}
+.lrow details{margin-top:3px}
+.lrow summary{cursor:pointer;color:var(--ink3);font-size:12px}
+.diff{font-size:12px;color:var(--ink2);margin:4px 0 0;padding:0;list-style:none}
+.diff li{padding:1px 0}
+.diff s{color:var(--ink3)}
+/* project page */
+.crumb{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);text-decoration:none;font-weight:500;margin-bottom:10px}
+.crumb:hover{color:var(--ink)}
+.phead{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.phead .titles{flex:1;min-width:260px}
+.phead .acts{display:flex;gap:8px;flex-wrap:wrap}
+.psum{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:12px;margin:16px 0}
+.psum .kpi .v{font-size:22px}
+.stages{display:flex;gap:0;margin:0 0 18px;overflow-x:auto;padding:16px 18px}
+.st{flex:1;min-width:112px;position:relative;text-align:center;cursor:pointer;padding:0 4px;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.st .c{width:30px;height:30px;border-radius:50%;margin:0 auto 7px;display:grid;place-items:center;font-weight:700;font-size:13px;border:2px solid var(--line);background:#fff;color:var(--ink3);position:relative;z-index:1}
+.st::before{content:"";position:absolute;top:14px;left:-50%;right:50%;height:2px;background:var(--line)}
+.st:first-child::before{display:none}
+.st.done .c{background:var(--accent);border-color:var(--accent);color:#fff}
+.st.done::before,.st.cur::before{background:var(--accent)}
+.st.cur .c{border-color:var(--navy);background:var(--navy);color:#fff;box-shadow:0 0 0 4px rgba(15,28,46,.12)}
+.st .n{font-size:11.5px;color:var(--ink2);line-height:1.25}
+.st.cur .n{color:var(--ink);font-weight:650}
+.st .sp{font-size:11px;color:var(--accent);font-weight:600;margin-top:2px}
+.st:hover .c{border-color:var(--accent)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--ink2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-color:var(--accent)}
+.tabs .count{font-weight:500;color:var(--ink3);margin-left:3px}
+/* board */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.col{background:#e9edf2;border-radius:var(--r);padding:12px;min-height:200px;transition:background .15s}
+.col.over{background:#dbe7e5;outline:2px dashed var(--accent);outline-offset:-4px}
+.col-h{display:flex;align-items:baseline;gap:8px;margin:2px 4px 10px}
+.col-h h3{margin:0;font-size:13.5px}
+.col-h .hint{color:var(--ink3);font-size:12px}
+.col-h .n{margin-left:auto;font-weight:700;color:var(--ink2);font-size:12.5px}
+.tcard{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;cursor:grab;box-shadow:0 1px 2px rgba(15,28,46,.04)}
+.tcard:hover{border-color:#b9c6d6}
+.tcard.dragging{opacity:.45}
+.tcard .tt{font-weight:600;line-height:1.3;margin-bottom:6px}
+.tcard .chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.tcard .bar{margin-top:8px;height:5px}
+.tcard .mv{margin-left:auto;display:flex;gap:2px}
+.tcard .mv button{border:0;background:var(--grey-soft);border-radius:6px;width:24px;height:22px;cursor:pointer;color:var(--ink2);font-size:12px;line-height:1}
+.tcard .mv button:hover{background:var(--accent-soft);color:var(--accent)}
+.tcard.done .tt{color:var(--ink2)}
+.qadd{display:flex;gap:6px;margin-bottom:10px}
+.qadd input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff}
+.mtabs{display:none;gap:4px;margin-bottom:12px;background:#e9edf2;border-radius:11px;padding:4px}
+.mtabs button{flex:1;border:0;background:none;border-radius:8px;padding:7px;font-weight:600;color:var(--ink2);cursor:pointer}
+.mtabs button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+/* lists */
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line2)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.empty{color:var(--ink3);text-align:center;padding:26px 10px;font-size:13px}
+/* forms */
+label.f{display:block;margin-bottom:12px}
+label.f span{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+.inp{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}
+.inp:focus{outline:2px solid rgba(13,148,136,.25);border-color:var(--accent)}
+textarea.inp{min-height:84px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(15,28,46,.42);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px 16px;overflow:auto;animation:fade .15s}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:620px;box-shadow:0 20px 60px rgba(15,28,46,.25);animation:pop .18s}
+.modal.sm{max-width:440px}
+.mh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line2)}
+.mh h2{flex:1;font-size:16px}
+.mb{padding:18px 20px}
+.mf{display:flex;gap:8px;align-items:center;padding:14px 20px;border-top:1px solid var(--line2)}
+.mf .right{margin-left:auto;display:flex;gap:8px}
+.x{border:0;background:var(--grey-soft);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;color:var(--ink2)}
+.saved{font-size:12px;color:var(--green);font-weight:600;opacity:0;transition:opacity .2s}
+.saved.on{opacity:1}
+.upd{border-left:3px solid var(--line);padding:4px 0 4px 10px;margin:8px 0;font-size:13px}
+.upd .w{color:var(--ink3);font-size:11.5px}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+/* toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:var(--navy);color:#fff;padding:10px 16px;border-radius:11px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-weight:500;animation:pop .18s}
+.toast.err{background:var(--red)}
+/* sign-in */
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(1200px 600px at 20% -10%,#1d3a5c 0,transparent 60%),var(--navy)}
+.auth .box{background:#fff;border-radius:20px;padding:30px;width:100%;max-width:390px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.auth .logo{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.auth .logo b{font-size:20px;letter-spacing:.06em}
+.auth .logo small{display:block;color:var(--ink2);font-size:12.5px}
+.auth .err{color:var(--red);font-size:13px;min-height:18px;margin:-4px 0 10px}
+.link{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:0}
+.loading{display:grid;place-items:center;min-height:60vh;color:var(--ink3)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.notice{background:var(--amber-soft);color:#7c4a03;border-radius:10px;padding:8px 12px;font-size:12.5px;margin-top:10px}
+.risk{color:var(--red);font-size:12px;margin-top:8px;display:flex;gap:5px;align-items:flex-start}
+footer.ft{text-align:center;color:var(--ink3);font-size:12px;padding:10px 0 30px}
+/* responsive */
+@media (max-width:1100px){.home{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}.psum{grid-template-columns:repeat(2,1fr)}.psum .kpi:first-child{grid-column:1/-1}}
+@media (max-width:760px){
+  main{padding:16px 14px 60px}
+  .nav{display:none}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .kpis .kpi:first-child{grid-column:1/-1}
+  .board{grid-template-columns:1fr}
+  .mtabs{display:flex}
+  .board .col:not(.mshow){display:none}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .brand small{display:none}
+  .top-right .lbl{display:none}
+  .ov{padding:0;align-items:flex-end}
+  .modal{border-radius:18px 18px 0 0;max-height:92vh;overflow:auto}
+}
+@media (max-width:760px){.mnav{display:flex!important}}
+.mnav{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+.mnav a{flex:1;text-align:center;padding:10px 0 9px;text-decoration:none;font-size:11.5px;font-weight:600;color:var(--ink3)}
+.mnav a.on{color:var(--accent)}
+@media print{header.top,.mnav,.acts,.btn{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading"><div><div class="spin"></div>Loading…</div></div></div>
+<div id="toast"></div>
+
+<script>
+/* ===================== DPCC – Digital Project Control Centre · Phase 1 ===================== */
+const SUPABASE_URL = 'https://avixhakgxqrkfhyrclmx.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_P4p8khRWKIoI8Xq0cH1FdA_7HWZCE2q';
+const VERSION = '1.0.0 · Phase 1';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+const STATUS = { not_started:'Not started', in_progress:'In progress', on_hold:'On hold', at_risk:'At risk', completed:'Completed', on_track:'On track' };
+const TSTATUS = { todo:'To do', in_progress:'In progress', done:'Completed' };
+const PRIORITY = { low:'Low', medium:'Medium', high:'High', critical:'Critical' };
+const PRANK = { critical:3, high:2, medium:1, low:0 };
+
+const S = { user:null, projects:[], stages:[], tasks:[], milestones:[], activity:[], loaded:false, recovery:false };
+const UI = { tab:'tasks', mcol:'todo', boardFor:null };
+
+/* ---------- helpers ---------- */
+const $ = (s, el=document) => el.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const parseISO = iso => { const [y,m,d] = iso.slice(0,10).split('-').map(Number); return new Date(y, m-1, d); };
+const midnight = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+const daysFromToday = iso => iso ? Math.round((parseISO(iso) - midnight(new Date())) / 864e5) : null;
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDate = v => { if (!v) return '—'; const d = typeof v === 'string' && v.length === 10 ? parseISO(v) : new Date(v); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+const fmtShort = v => { if (!v) return '—'; const d = typeof v === 'string' && v.length === 10 ? parseISO(v) : new Date(v); const y = d.getFullYear() !== new Date().getFullYear() ? ' ' + String(d.getFullYear()).slice(2) : ''; return `${d.getDate()} ${MONTHS[d.getMonth()]}${y}`; };
+const fmtTime = v => { const d = new Date(v); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const ago = v => {
+  const d = new Date(v), s = (Date.now() - d) / 1000;
+  if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s/60) + 'm ago';
+  const days = Math.round((midnight(new Date()) - midnight(d)) / 864e5);
+  if (days === 0) return fmtTime(v); if (days === 1) return 'yesterday'; if (days < 7) return days + 'd ago';
+  return fmtShort(v);
+};
+const dayLabel = v => { const days = Math.round((midnight(new Date()) - midnight(new Date(v))) / 864e5); return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : fmtDate(v); };
+const weekStart = () => { const d = midnight(new Date()); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return d; };
+
+function toast(msg, kind='') {
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg;
+  $('#toast').appendChild(t); setTimeout(() => t.remove(), kind === 'err' ? 6000 : 2600);
+}
+function fail(error) { console.error(error); toast(error?.message || 'Something went wrong', 'err'); return true; }
+
+/* ---------- data ---------- */
+async function load() {
+  const [p, s, t, m, a] = await Promise.all([
+    sb.from('pc_projects').select('*').order('sort').order('created_at'),
+    sb.from('pc_stages').select('*').order('position'),
+    sb.from('pc_tasks').select('*').order('sort').order('created_at'),
+    sb.from('pc_milestones').select('*').order('due_date', { ascending:true, nullsFirst:false }).order('created_at'),
+    sb.from('pc_activity').select('*').order('created_at', { ascending:false }).limit(80),
+  ]);
+  for (const r of [p, s, t, m, a]) if (r.error) throw r.error;
+  S.projects = p.data; S.stages = s.data; S.tasks = t.data; S.milestones = m.data; S.activity = a.data; S.loaded = true;
+}
+async function refresh() { try { await load(); } catch (e) { fail(e); } render(); }
+
+const activeProjects = () => S.projects.filter(p => !p.archived_at);
+const projectById = id => S.projects.find(p => p.id === id);
+const stagesOf = pid => S.stages.filter(s => s.project_id === pid).sort((a,b) => a.position - b.position);
+const tasksOf = pid => S.tasks.filter(t => t.project_id === pid);
+
+function dueInfo(t) {
+  if (t.status === 'done') return t.completed_at ? { cls:'due-done', txt:'Done ' + fmtShort(t.completed_at) } : null;
+  if (!t.due_date) return null;
+  const d = daysFromToday(t.due_date);
+  if (d < 0) return { cls:'due-over', txt: `Overdue ${-d}d`, over:true };
+  if (d === 0) return { cls:'due-soon', txt:'Due today' };
+  if (d <= 3) return { cls:'due-soon', txt:`Due in ${d}d` };
+  return { cls:'due-ok', txt:'Due ' + fmtShort(t.due_date) };
+}
+
+function stats(p) {
+  const tasks = tasksOf(p.id);
+  const done = tasks.filter(t => t.status === 'done').length;
+  const open = tasks.length - done;
+  const stages = stagesOf(p.id);
+  let pct = tasks.length ? Math.round(done / tasks.length * 100) : (stages.length ? Math.round((p.current_stage - 1) / stages.length * 100) : 0);
+  if (p.status === 'completed') pct = 100;
+  const overdue = tasks.filter(t => t.status !== 'done' && t.due_date && daysFromToday(t.due_date) < 0);
+  const nextMs = S.milestones.filter(m => m.project_id === p.id && !m.done_at)
+    .sort((a,b) => (a.due_date || '9999') .localeCompare(b.due_date || '9999'))[0] || null;
+  const times = [p.updated_at, ...tasks.map(t => t.updated_at), ...S.milestones.filter(m => m.project_id === p.id).map(m => m.created_at)];
+  const lastAct = S.activity.find(a => a.project_id === p.id)?.created_at;
+  if (lastAct) times.push(lastAct);
+  const last = times.filter(Boolean).sort().pop();
+  const risks = riskReasons(p, pct, overdue);
+  let eff = p.status;
+  if (p.status === 'at_risk' || (risks.length && !['completed','on_hold','not_started'].includes(p.status))) eff = 'at_risk';
+  else if (p.status === 'in_progress') eff = 'on_track';
+  const stage = stages.find(s => s.position === p.current_stage);
+  const stageTasks = tasks.filter(t => t.stage_position === p.current_stage);
+  const stagePct = stageTasks.length ? Math.round(stageTasks.filter(t => t.status === 'done').length / stageTasks.length * 100) : (stage?.progress || 0);
+  return { tasks, done, open, pct, overdue, nextMs, last, risks, eff, stages, stage, stagePct, stageTasks };
+}
+
+function riskReasons(p, pct, overdue) {
+  const r = [];
+  if (['completed','on_hold'].includes(p.status)) return r;
+  const hot = overdue.filter(t => PRANK[t.priority] >= 2);
+  if (hot.length) r.push(`${hot.length} overdue high-priority task${hot.length > 1 ? 's' : ''}`);
+  if (p.target_date) {
+    const left = daysFromToday(p.target_date);
+    if (left < 0) r.push('Target date has passed');
+    else if (p.start_date) {
+      const total = Math.round((parseISO(p.target_date) - parseISO(p.start_date)) / 864e5);
+      if (total > 0) {
+        const used = Math.min(100, Math.max(0, (total - left) / total * 100));
+        if (used > 25 && pct < used - 20) r.push(`${pct}% done with ${Math.round(used)}% of the time used`);
+      }
+    }
+  }
+  return r;
+}
+
+function actionScore(t) {
+  let s = PRANK[t.priority] * 100;
+  const d = daysFromToday(t.due_date);
+  if (d !== null) { if (d < 0) s += 1000 - d; else if (d <= 7) s += 500 - d * 10; }
+  if (t.status === 'in_progress') s += 60;
+  return s;
+}
+
+/* ---------- small renderers ---------- */
+const pill = (st, title='') => `<span class="pill s-${st}" title="${esc(title)}">${STATUS[st] || st}</span>`;
+const prio = p => `<span class="chip p-${p}">${PRIORITY[p]}</span>`;
+const due = t => { const d = dueInfo(t); return d ? `<span class="chip ${d.cls}">${d.txt}</span>` : ''; };
+const bar = (pct, cls='') => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
+const tickSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+const logo = (size=30) => `<svg width="${size}" height="${size}" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#16304f"/><path d="M7 21a9 9 0 0 1 18 0" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/><path d="M16 21l5-6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+
+function header(active) {
+  return `<header class="top"><div class="top-in">
+    <a class="brand" href="#/">${logo()}<span>DPCC<small>Digital Project Control Centre</small></span></a>
+    <nav class="nav"><a href="#/" class="${active==='home'?'on':''}">Control Centre</a><a href="#/archive" class="${active==='archive'?'on':''}">Archive</a></nav>
+    <div class="top-right">
+      <button class="btn primary sm" data-act="newProject">＋ <span class="lbl">New project</span></button>
+      <button class="btn ghost sm" data-act="signOut" title="Sign out">Sign out</button>
+    </div></div></header>
+  <nav class="mnav"><a href="#/" class="${active==='home'?'on':''}">Control Centre</a><a href="#/archive" class="${active==='archive'?'on':''}">Archive</a><a href="#" data-act="newProject">＋ New</a></nav>`;
+}
+
+function activityList(items, { showProject=true, details=false } = {}) {
+  if (!items.length) return `<div class="empty">No activity yet.</div>`;
+  let out = '', lastDay = '';
+  for (const a of items) {
+    const dl = dayLabel(a.created_at);
+    if (dl !== lastDay) { out += `<div class="aday">${dl}</div>`; lastDay = dl; }
+    let diff = '';
+    if (details && a.changes && a.action === 'update') {
+      const li = Object.entries(a.changes).map(([k, v]) => `<li><b>${esc(k.replace(/_/g,' '))}</b>: <s>${esc(fmtVal(v.from))}</s> → ${esc(fmtVal(v.to))}</li>`).join('');
+      diff = `<details><summary>Show changes</summary><ul class="diff">${li}</ul></details>`;
+    }
+    out += `<div class="lrow"><span class="dot ${esc(a.entity === 'tasks' ? 'task' : a.entity)}"></span><div style="flex:1;min-width:0">
+      ${showProject && a.project_name ? `<div class="pn">${a.project_id && projectById(a.project_id) ? `<a href="#/project/${a.project_id}" style="text-decoration:none">${esc(a.project_name)}</a>` : esc(a.project_name)}</div>` : ''}
+      <div>${esc(a.summary)}</div>${diff}</div><span class="when">${fmtTime(a.created_at)}</span></div>`;
+  }
+  return out;
+}
+function fmtVal(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  if (typeof v === 'string' && STATUS[v]) return STATUS[v];
+  if (typeof v === 'string' && TSTATUS[v]) return TSTATUS[v];
+  if (typeof v === 'string' && PRIORITY[v]) return PRIORITY[v];
+  if (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v)) return fmtDate(v);
+  const s = String(v); return s.length > 80 ? s.slice(0, 80) + '…' : s;
+}
+
+/* ---------- views ---------- */
+function viewHome() {
+  const projects = activeProjects();
+  const live = projects.filter(p => p.status !== 'completed');
+  const ids = new Set(projects.map(p => p.id));
+  const tasks = S.tasks.filter(t => ids.has(t.project_id));
+  const openTasks = tasks.filter(t => t.status !== 'done');
+  const doneTasks = tasks.filter(t => t.status === 'done');
+  const overdue = openTasks.filter(t => t.due_date && daysFromToday(t.due_date) < 0);
+  const ws = weekStart();
+  const doneWeek = doneTasks.filter(t => t.completed_at && new Date(t.completed_at) >= ws);
+  const overall = tasks.length ? Math.round(doneTasks.length / tasks.length * 100) : 0;
+  const st = projects.map(p => ({ p, s: stats(p) }));
+  const atRisk = st.filter(x => x.s.eff === 'at_risk').length;
+
+  st.sort((a, b) => (a.p.status === 'completed') - (b.p.status === 'completed') || (b.s.eff === 'at_risk') - (a.s.eff === 'at_risk') || a.p.sort - b.p.sort);
+
+  const actions = openTasks.filter(t => { const p = projectById(t.project_id); return p && p.status !== 'on_hold'; })
+    .sort((a, b) => actionScore(b) - actionScore(a)).slice(0, 12);
+
+  const noTargets = live.filter(p => !p.target_date).length;
+
+  return header('home') + `<main>
+    <h1>Control Centre</h1>
+    <div class="sub">${new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}</div>
+
+    <section class="kpis">
+      <div class="card kpi"><div class="v">${overall}%</div><div class="l">Overall completion · ${doneTasks.length} of ${tasks.length} tasks</div><div class="bar big" style="margin-top:8px"><i style="width:${overall}%"></i></div></div>
+      <div class="card kpi"><div class="v">${live.length}</div><div class="l">Active projects${atRisk ? ` · <b style="color:var(--red)">${atRisk} at risk</b>` : ''}</div></div>
+      <div class="card kpi"><div class="v">${openTasks.length}</div><div class="l">Outstanding tasks</div></div>
+      <div class="card kpi ${overdue.length ? 'alert' : ''}"><div class="v">${overdue.length}</div><div class="l">Overdue tasks</div></div>
+      <div class="card kpi"><div class="v">${doneWeek.length}</div><div class="l">Completed this week</div></div>
+    </section>
+
+    <div class="home">
+      <section>
+        <div class="panel-h"><h2>Project progress</h2><span class="count">${projects.length}</span></div>
+        ${noTargets ? `<div class="notice" style="margin:-4px 0 12px">${noTargets} project${noTargets > 1 ? 's have' : ' has'} no target date yet. Add one so DPCC can warn you when a project is slipping.</div>` : ''}
+        <div class="pgrid">${st.map(({ p, s }) => projectCard(p, s)).join('') || `<div class="card empty">No projects yet. Press <b>New project</b> to add one.</div>`}</div>
+      </section>
+      <aside class="side">
+        <section class="card panel">
+          <div class="panel-h"><h2>Priority actions</h2><span class="count">${openTasks.length}</span><span class="right muted" style="font-size:12px">What needs doing next</span></div>
+          <div class="alist">${actions.map(actionItem).join('') || '<div class="empty">Nothing outstanding 🎉</div>'}</div>
+        </section>
+        <section class="card panel">
+          <div class="panel-h"><h2>Activity log</h2></div>
+          <div class="alog">${activityList(S.activity.slice(0, 50))}</div>
+        </section>
+      </aside>
+    </div>
+  </main><footer class="ft">DPCC ${VERSION}</footer>`;
+}
+
+function projectCard(p, s) {
+  const total = s.stages.length || 8;
+  const dots = Array.from({ length: total }, (_, i) => `<span class="${i + 1 < p.current_stage || p.status === 'completed' ? 'd' : i + 1 === p.current_stage ? 'c' : ''}"></span>`).join('');
+  const titleTip = s.eff === 'on_track' ? 'In progress – on track' : s.risks.join('; ');
+  return `<a class="card pcard" href="#/project/${p.id}">
+    <div class="t"><div class="name">${esc(p.name)}</div>${pill(s.eff, titleTip)}</div>
+    <div class="desc">${esc(p.description || '')}</div>
+    <div class="stage"><span>Stage ${p.current_stage}/${total} · <b>${esc(s.stage?.name || '—')}</b></span><span class="pct">${s.pct}%</span></div>
+    ${bar(s.pct, 'big')}
+    <div class="dots">${dots}</div>
+    <div class="meta">
+      <div>Outstanding <b>${s.open}</b></div><div>Completed <b>${s.done}</b></div>
+      <div>Start <b>${fmtShort(p.start_date)}</b></div><div>Target <b>${fmtShort(p.target_date)}</b></div>
+      <div class="full">Next milestone <b>${s.nextMs ? esc(s.nextMs.title) + (s.nextMs.due_date ? ' · ' + fmtShort(s.nextMs.due_date) : '') : '—'}</b></div>
+      <div class="full">Last update <b>${s.last ? ago(s.last) : '—'}</b>${s.overdue.length ? ` · <b style="color:var(--red)">${s.overdue.length} overdue</b>` : ''}</div>
+    </div>
+    ${s.risks.length ? `<div class="risk">⚠ ${esc(s.risks.join(' · '))}</div>` : ''}
+  </a>`;
+}
+
+function actionItem(t) {
+  const p = projectById(t.project_id);
+  return `<div class="aitem">
+    <button class="tick" title="Mark completed" data-act="completeTask" data-id="${t.id}">${tickSvg}</button>
+    <div class="body" data-act="openTask" data-id="${t.id}">
+      <div class="tt">${esc(t.title)}</div>
+      <div class="proj">${esc(p?.name || '')}</div>
+      <div class="chips">${prio(t.priority)}${due(t)}${t.status === 'in_progress' ? `<span class="chip s-in_progress">In progress ${t.progress ? t.progress + '%' : ''}</span>` : ''}</div>
+    </div>
+    ${t.status === 'todo' ? `<button class="btn sm" data-act="startTask" data-id="${t.id}" title="Move to In progress">Start</button>` : ''}
+  </div>`;
+}
+
+function viewProject(id) {
+  const p = projectById(id);
+  if (!p) return header('') + `<main><a class="crumb" href="#/">← Control Centre</a><div class="card empty">Project not found.</div></main>`;
+  const s = stats(p);
+  if (UI.boardFor !== id) { UI.boardFor = id; UI.tab = 'tasks'; UI.mcol = 'todo'; }
+  const ms = S.milestones.filter(m => m.project_id === id);
+  const stagesHtml = s.stages.map(st => {
+    const cls = p.status === 'completed' || st.position < p.current_stage ? 'done' : st.position === p.current_stage ? 'cur' : '';
+    return `<button class="st ${cls}" data-act="setStage" data-pos="${st.position}" title="Set current stage">
+      <div class="c">${cls === 'done' ? '✓' : st.position}</div><div class="n">${esc(st.name)}</div>
+      ${cls === 'cur' ? `<div class="sp">${s.stagePct}%${s.stageTasks.length ? ` · ${s.stageTasks.filter(t => t.status === 'done').length}/${s.stageTasks.length}` : ''}</div>` : ''}</button>`;
+  }).join('');
+
+  let body = '';
+  if (UI.tab === 'tasks') body = board(p, s);
+  else if (UI.tab === 'milestones') body = milestonesTab(p, ms);
+  else if (UI.tab === 'notes') body = `<div class="card panel"><label class="f"><span>Project notes – saved automatically</span>
+      <textarea class="inp" style="min-height:260px" data-pnotes="${p.id}" placeholder="Key information, decisions, logins locations (not passwords), contacts…">${esc(p.notes || '')}</textarea></label>
+      <span class="saved" id="notesSaved">Saved ✓</span></div>`;
+  else body = `<div class="card panel" id="historyPanel"><div class="empty"><div class="spin"></div>Loading history…</div></div>`;
+
+  return header('') + `<main>
+    <a class="crumb" href="#/">← Control Centre</a>
+    <div class="phead">
+      <div class="titles"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1>${esc(p.name)}</h1>${pill(s.eff, s.risks.join('; '))}${p.archived_at ? '<span class="pill s-not_started">Archived</span>' : ''}</div>
+        <div class="sub">${esc(p.description || '')}</div></div>
+      <div class="acts">
+        <button class="btn" data-act="editProject" data-id="${p.id}">Edit project</button>
+        <button class="btn" data-act="editStages" data-id="${p.id}">Edit stages</button>
+        ${p.archived_at ? `<button class="btn" data-act="restoreProject" data-id="${p.id}">Restore</button>` : `<button class="btn" data-act="archiveProject" data-id="${p.id}">Archive</button>`}
+      </div>
+    </div>
+    ${s.risks.length ? `<div class="risk" style="font-size:13px">⚠ ${esc(s.risks.join(' · '))}</div>` : ''}
+    <section class="psum">
+      <div class="card kpi"><div style="display:flex;align-items:baseline;gap:8px"><div class="v">${s.pct}%</div><div class="l">complete</div></div><div style="margin-top:8px">${bar(s.pct, 'big')}</div></div>
+      <div class="card kpi"><div class="v">${s.open}</div><div class="l">Outstanding${s.overdue.length ? ` · <b style="color:var(--red)">${s.overdue.length} overdue</b>` : ''}</div></div>
+      <div class="card kpi"><div class="v">${s.done}</div><div class="l">Completed</div></div>
+      <div class="card kpi"><div class="v" style="font-size:16px;padding-top:6px">${fmtShort(p.start_date)} → ${fmtShort(p.target_date)}</div><div class="l">Start → target${p.target_date && p.status !== 'completed' ? ` · ${daysLeftTxt(p.target_date)}` : ''}</div></div>
+      <div class="card kpi"><div class="v" style="font-size:16px;padding-top:6px">${s.nextMs ? esc(s.nextMs.title) : '—'}</div><div class="l">Next milestone${s.nextMs?.due_date ? ' · ' + fmtShort(s.nextMs.due_date) : ''}</div></div>
+    </section>
+    <section class="card stages">${stagesHtml}</section>
+    <div class="tabs">
+      <button class="${UI.tab==='tasks'?'on':''}" data-act="tab" data-tab="tasks">Tasks<span class="count">${s.tasks.length}</span></button>
+      <button class="${UI.tab==='milestones'?'on':''}" data-act="tab" data-tab="milestones">Milestones<span class="count">${ms.length}</span></button>
+      <button class="${UI.tab==='notes'?'on':''}" data-act="tab" data-tab="notes">Notes</button>
+      <button class="${UI.tab==='history'?'on':''}" data-act="tab" data-tab="history">History</button>
+    </div>
+    ${body}
+  </main><footer class="ft">DPCC ${VERSION}</footer>`;
+}
+const daysLeftTxt = iso => { const d = daysFromToday(iso); return d < 0 ? `${-d} days late` : d === 0 ? 'due today' : `${d} days left`; };
+
+function board(p, s) {
+  const cols = [
+    { k:'todo', h:'To do', hint:'Outstanding' },
+    { k:'in_progress', h:'In progress', hint:'Underway' },
+    { k:'done', h:'Completed', hint:'Finished' },
+  ];
+  const sorters = {
+    todo: (a, b) => actionScore(b) - actionScore(a),
+    in_progress: (a, b) => actionScore(b) - actionScore(a),
+    done: (a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || '')),
+  };
+  const mtabs = `<div class="mtabs">${cols.map(c => `<button class="${UI.mcol===c.k?'on':''}" data-act="mcol" data-col="${c.k}">${c.h} (${s.tasks.filter(t => t.status === c.k).length})</button>`).join('')}</div>`;
+  return mtabs + `<div class="board">${cols.map(c => {
+    const list = s.tasks.filter(t => t.status === c.k).sort(sorters[c.k]);
+    return `<div class="col ${UI.mcol===c.k?'mshow':''}" data-drop="${c.k}">
+      <div class="col-h"><h3>${c.h}</h3><span class="hint">${c.hint}</span><span class="n">${list.length}</span></div>
+      ${c.k === 'todo' ? `<form class="qadd" data-qadd="${p.id}"><input name="t" placeholder="Add a task and press Enter" autocomplete="off"><button class="btn primary sm" type="submit">Add</button></form>` : ''}
+      ${list.map(taskCard).join('') || `<div class="empty">${c.k === 'done' ? 'Nothing finished yet' : 'Nothing here'}</div>`}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function taskCard(t) {
+  const left = t.status === 'in_progress' ? 'todo' : t.status === 'done' ? 'in_progress' : null;
+  const right = t.status === 'todo' ? 'in_progress' : t.status === 'in_progress' ? 'done' : null;
+  const stage = t.stage_position ? stagesOf(t.project_id).find(s => s.position === t.stage_position) : null;
+  return `<div class="tcard ${t.status === 'done' ? 'done' : ''}" draggable="true" data-drag="${t.id}" data-act="openTask" data-id="${t.id}">
+    <div class="tt">${esc(t.title)}</div>
+    <div class="chips">${t.status !== 'done' ? prio(t.priority) : ''}${due(t)}${stage ? `<span class="chip due-ok" title="Stage">S${stage.position}</span>` : ''}
+      <span class="mv">${left ? `<button data-act="moveTask" data-id="${t.id}" data-to="${left}" title="Move back">←</button>` : ''}${right ? `<button data-act="moveTask" data-id="${t.id}" data-to="${right}" title="${right === 'done' ? 'Mark completed' : 'Start'}">${right === 'done' ? '✓' : '→'}</button>` : ''}</span></div>
+    ${t.status === 'in_progress' ? bar(t.progress) : ''}
+    ${t.status === 'done' && t.notes ? `<div class="muted" style="font-size:12px;margin-top:6px">${esc(t.notes.slice(0, 120))}</div>` : ''}
+  </div>`;
+}
+
+function milestonesTab(p, ms) {
+  const rows = ms.slice().sort((a, b) => (!!a.done_at - !!b.done_at) || (a.due_date || '9999').localeCompare(b.due_date || '9999')).map(m => {
+    const d = m.done_at ? { cls:'due-done', txt:'Reached ' + fmtShort(m.done_at) } : m.due_date ? (daysFromToday(m.due_date) < 0 ? { cls:'due-over', txt:'Overdue · ' + fmtShort(m.due_date) } : daysFromToday(m.due_date) <= 7 ? { cls:'due-soon', txt:'Due ' + fmtShort(m.due_date) } : { cls:'due-ok', txt:'Due ' + fmtShort(m.due_date) }) : { cls:'due-ok', txt:'No date' };
+    return `<div class="row">
+      <button class="tick" style="${m.done_at ? 'background:var(--green);border-color:var(--green);color:#fff' : ''}" data-act="toggleMs" data-id="${m.id}" title="${m.done_at ? 'Mark not reached' : 'Mark reached'}">${tickSvg}</button>
+      <div class="grow"><div style="font-weight:600;${m.done_at ? 'color:var(--ink2)' : ''}">${esc(m.title)}</div>${m.notes ? `<div class="muted" style="font-size:12.5px">${esc(m.notes)}</div>` : ''}</div>
+      <span class="chip ${d.cls}">${d.txt}</span>
+      <button class="btn sm ghost" data-act="editMs" data-id="${m.id}">Edit</button>
+    </div>`;
+  }).join('');
+  return `<div class="card panel"><div class="panel-h"><h2>Milestones</h2><span class="right"><button class="btn primary sm" data-act="newMs" data-pid="${p.id}">＋ Add milestone</button></span></div>
+    <div class="rows">${rows || '<div class="empty">No milestones yet.</div>'}</div></div>`;
+}
+
+function viewArchive() {
+  const list = S.projects.filter(p => p.archived_at).sort((a, b) => b.archived_at.localeCompare(a.archived_at));
+  return header('archive') + `<main><h1>Archive</h1><div class="sub">Archived projects keep their full history. Restore one to bring it back to the Control Centre.</div>
+    <div class="card panel" style="margin-top:16px"><div class="rows">${list.map(p => { const s = stats(p); return `<div class="row">
+      <div class="grow"><a href="#/project/${p.id}" style="font-weight:600;text-decoration:none">${esc(p.name)}</a>
+      <div class="muted" style="font-size:12.5px">${s.done}/${s.tasks.length} tasks completed · archived ${fmtDate(p.archived_at)}</div></div>
+      ${pill(p.status)}
+      <button class="btn sm" data-act="restoreProject" data-id="${p.id}">Restore</button>
+      <button class="btn sm danger" data-act="deleteProject" data-id="${p.id}">Delete…</button></div>`; }).join('') || '<div class="empty">No archived projects.</div>'}</div></div>
+  </main><footer class="ft">DPCC ${VERSION}</footer>`;
+}
+
+function viewAuth() {
+  const recovery = S.recovery;
+  return `<div class="auth"><form class="box" id="authForm">
+    <div class="logo">${logo(42)}<div><b>DPCC</b><small>Digital Project Control Centre</small></div></div>
+    ${recovery ? `<label class="f"><span>New password</span><input class="inp" type="password" name="pw" minlength="8" required autocomplete="new-password"></label>
+      <div class="err" id="authErr"></div><button class="btn primary" style="width:100%;justify-content:center" type="submit">Save new password</button>`
+    : `<label class="f"><span>Email</span><input class="inp" type="email" name="email" required autocomplete="username"></label>
+      <label class="f"><span>Password</span><input class="inp" type="password" name="pw" required autocomplete="current-password"></label>
+      <div class="err" id="authErr"></div>
+      <button class="btn primary" style="width:100%;justify-content:center" type="submit">Sign in</button>
+      <div style="text-align:center;margin-top:14px"><button type="button" class="link" data-act="forgot">Forgot password?</button></div>`}
+  </form></div>`;
+}
+
+/* ---------- render / routing ---------- */
+function route() { const h = location.hash.replace(/^#\/?/, ''); const [a, b] = h.split('/'); return { name: a || 'home', id: b }; }
+function render() {
+  const app = $('#app');
+  if (!S.user || S.recovery) { app.innerHTML = viewAuth(); return; }
+  if (!S.loaded) { app.innerHTML = `<div class="loading"><div><div class="spin"></div>Loading…</div></div>`; return; }
+  const r = route();
+  const y = window.scrollY;
+  app.innerHTML = r.name === 'project' ? viewProject(r.id) : r.name === 'archive' ? viewArchive() : viewHome();
+  window.scrollTo(0, y);
+  if (r.name === 'project') { const cur = $('.st.cur'), box = $('.stages'); if (cur && box && box.scrollWidth > box.clientWidth) box.scrollLeft = cur.offsetLeft - box.clientWidth / 2 + cur.offsetWidth / 2; }
+  if (r.name === 'project' && UI.tab === 'history') loadHistory(r.id);
+}
+let lastRoute = '';
+window.addEventListener('hashchange', () => { const h = location.hash; if (h !== lastRoute) { lastRoute = h; window.scrollTo(0, 0); } render(); });
+
+async function loadHistory(pid) {
+  const { data, error } = await sb.from('pc_activity').select('*').eq('project_id', pid).order('created_at', { ascending:false }).limit(300);
+  const el = $('#historyPanel'); if (!el) return;
+  if (error) { el.innerHTML = `<div class="empty">Couldn't load history: ${esc(error.message)}</div>`; return; }
+  el.innerHTML = `<div class="panel-h"><h2>Change history</h2><span class="count">${data.length}</span></div>` + activityList(data, { showProject:false, details:true });
+}
+
+/* ---------- modal ---------- */
+function openModal(html, { size='' , onClose } = {}) {
+  closeModal();
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ov';
+  ov.innerHTML = `<div class="modal ${size}" role="dialog" aria-modal="true">${html}</div>`;
+  ov.addEventListener('mousedown', e => { if (e.target === ov) closeModal(); });
+  ov._onClose = onClose;
+  document.body.appendChild(ov);
+  setTimeout(() => ov.querySelector('[autofocus]')?.focus(), 30);
+  return ov;
+}
+function closeModal() { const ov = $('#ov'); if (!ov) return; const cb = ov._onClose; ov.remove(); if (cb) cb(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function flashSaved(id='mSaved') { const el = document.getElementById(id); if (!el) return; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1400); }
+
+/* project form */
+function projectForm(p = {}) {
+  return `<label class="f"><span>Project name</span><input class="inp" name="name" required value="${esc(p.name || '')}" autofocus></label>
+    <label class="f"><span>Short description</span><textarea class="inp" name="description" style="min-height:64px">${esc(p.description || '')}</textarea></label>
+    <div class="grid3">
+      <label class="f"><span>Start date</span><input class="inp" type="date" name="start_date" value="${esc(p.start_date || '')}"></label>
+      <label class="f"><span>Target completion</span><input class="inp" type="date" name="target_date" value="${esc(p.target_date || '')}"></label>
+      <label class="f"><span>Status</span><select class="inp" name="status">${['not_started','in_progress','on_hold','at_risk','completed'].map(k => `<option value="${k}" ${p.status === k || (!p.status && k === 'not_started') ? 'selected' : ''}>${STATUS[k]}</option>`).join('')}</select></label>
+    </div>`;
+}
+function formData(form) { const o = {}; new FormData(form).forEach((v, k) => o[k] = typeof v === 'string' ? (v.trim() === '' ? null : v.trim()) : v); return o; }
+
+function newProject() {
+  const ov = openModal(`<form id="pform"><div class="mh"><h2>New project</h2><button type="button" class="x" data-act="close">×</button></div>
+    <div class="mb">${projectForm({ start_date: todayISO() })}<div class="muted" style="font-size:12.5px">The 8 standard stages are added automatically – you can rename, add or remove them afterwards.</div></div>
+    <div class="mf"><div class="right"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary" type="submit">Create project</button></div></div></form>`);
+  ov.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault(); const d = formData(e.target); if (!d.name) return;
+    d.sort = Math.max(0, ...S.projects.map(p => p.sort)) + 1;
+    const { data, error } = await sb.from('pc_projects').insert(d).select().single();
+    if (error) return fail(error);
+    closeModal(); await load(); location.hash = '#/project/' + data.id; render(); toast('Project created');
+  });
+}
+
+function editProject(id) {
+  const p = projectById(id);
+  const ov = openModal(`<form id="pform"><div class="mh"><h2>Edit project</h2><span class="saved" id="mSaved">Saved ✓</span><button type="button" class="x" data-act="close">×</button></div>
+    <div class="mb">${projectForm(p)}<div class="muted" style="font-size:12.5px">Changes save automatically.</div></div>
+    <div class="mf"><button type="button" class="btn danger" data-act="deleteProject" data-id="${p.id}">Delete project…</button><div class="right"><button type="button" class="btn primary" data-act="close">Done</button></div></div></form>`, { onClose: refresh });
+  ov.querySelector('form').addEventListener('change', async e => {
+    const f = e.target.name; if (!f) return; let v = e.target.value.trim() || null;
+    if (f === 'name' && !v) { toast('A project needs a name', 'err'); return; }
+    const { error } = await sb.from('pc_projects').update({ [f]: v }).eq('id', id);
+    if (error) return fail(error); p[f] = v; flashSaved();
+  });
+  ov.querySelector('form').addEventListener('submit', e => { e.preventDefault(); closeModal(); });
+}
+
+function editStages(pid) {
+  const draw = () => stagesOf(pid).map(s => `<div class="row" style="padding:6px 0"><span class="muted" style="width:20px;text-align:right">${s.position}</span>
+      <input class="inp" data-stage="${s.id}" value="${esc(s.name)}"><button class="btn sm ghost danger" data-act="delStage" data-id="${s.id}" title="Remove stage">✕</button></div>`).join('');
+  const ov = openModal(`<div class="mh"><h2>Workflow stages</h2><span class="saved" id="mSaved">Saved ✓</span><button class="x" data-act="close">×</button></div>
+    <div class="mb"><div id="stageRows">${draw()}</div>
+      <form id="addStage" style="display:flex;gap:8px;margin-top:10px"><input class="inp" name="n" placeholder="New stage name"><button class="btn sm" type="submit">Add</button></form></div>
+    <div class="mf"><div class="right"><button class="btn primary" data-act="close">Done</button></div></div>`, { size:'sm', onClose: refresh });
+  ov._redraw = () => { $('#stageRows', ov).innerHTML = draw(); };
+  ov.addEventListener('change', async e => {
+    const sid = e.target.dataset.stage; if (!sid) return;
+    const v = e.target.value.trim(); if (!v) return;
+    const { error } = await sb.from('pc_stages').update({ name: v }).eq('id', sid);
+    if (error) return fail(error); S.stages.find(s => s.id === sid).name = v; flashSaved();
+  });
+  $('#addStage', ov).addEventListener('submit', async e => {
+    e.preventDefault(); const n = e.target.n.value.trim(); if (!n) return;
+    const pos = Math.max(0, ...stagesOf(pid).map(s => s.position)) + 1;
+    const { data, error } = await sb.from('pc_stages').insert({ project_id: pid, position: pos, name: n }).select().single();
+    if (error) return fail(error); S.stages.push(data); e.target.reset(); ov._redraw(); flashSaved();
+  });
+}
+async function delStage(sid) {
+  const st = S.stages.find(s => s.id === sid); if (!st) return;
+  const list = stagesOf(st.project_id);
+  if (list.length <= 1) return toast('A project needs at least one stage', 'err');
+  if (!confirm(`Remove the stage “${st.name}”? Tasks linked to it will keep their details.`)) return;
+  const { error } = await sb.from('pc_stages').delete().eq('id', sid); if (error) return fail(error);
+  S.stages = S.stages.filter(s => s.id !== sid);
+  // renumber positions so they stay 1..n, keeping task links and current stage in step
+  const p = projectById(st.project_id);
+  const rest = stagesOf(st.project_id);
+  for (let i = 0; i < rest.length; i++) {
+    const s = rest[i], np = i + 1; if (s.position === np) continue;
+    await sb.from('pc_tasks').update({ stage_position: np }).eq('project_id', p.id).eq('stage_position', s.position);
+    await sb.from('pc_stages').update({ position: np }).eq('id', s.id); s.position = np;
+  }
+  await sb.from('pc_tasks').update({ stage_position: null }).eq('project_id', p.id).gt('stage_position', rest.length);
+  const cur = Math.min(Math.max(1, p.current_stage > st.position ? p.current_stage - 1 : p.current_stage), rest.length);
+  if (cur !== p.current_stage) { await sb.from('pc_projects').update({ current_stage: cur }).eq('id', p.id); p.current_stage = cur; }
+  $('#ov')?._redraw?.(); flashSaved();
+}
+
+/* task modal */
+async function openTask(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const p = projectById(t.project_id);
+  const stages = stagesOf(t.project_id);
+  const ov = openModal(`<form id="tform"><div class="mh"><h2>Task</h2><span class="saved" id="mSaved">Saved ✓</span><button type="button" class="x" data-act="close">×</button></div>
+    <div class="mb">
+      <div class="muted" style="font-size:12px;margin:-6px 0 10px"><a href="#/project/${p.id}" data-act="close">${esc(p.name)}</a></div>
+      <label class="f"><span>Title</span><input class="inp" name="title" value="${esc(t.title)}" required></label>
+      <label class="f"><span>Description</span><textarea class="inp" name="description" style="min-height:64px">${esc(t.description || '')}</textarea></label>
+      <div class="grid3">
+        <label class="f"><span>Status</span><select class="inp" name="status">${Object.entries(TSTATUS).map(([k, v]) => `<option value="${k}" ${t.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="f"><span>Priority</span><select class="inp" name="priority">${Object.entries(PRIORITY).map(([k, v]) => `<option value="${k}" ${t.priority === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="f"><span>Stage</span><select class="inp" name="stage_position"><option value="">—</option>${stages.map(s => `<option value="${s.position}" ${t.stage_position === s.position ? 'selected' : ''}>${s.position}. ${esc(s.name)}</option>`).join('')}</select></label>
+      </div>
+      <div class="grid3">
+        <label class="f"><span>Start date</span><input class="inp" type="date" name="start_date" value="${esc(t.start_date || '')}"></label>
+        <label class="f"><span>Due date</span><input class="inp" type="date" name="due_date" value="${esc(t.due_date || '')}"></label>
+        <label class="f"><span>Date completed</span><input class="inp" type="text" value="${t.completed_at ? fmtDate(t.completed_at) : '—'}" disabled></label>
+      </div>
+      <label class="f"><span>Progress <b id="pv">${t.progress}%</b></span><input type="range" name="progress" min="0" max="100" step="5" value="${t.progress}"></label>
+      <label class="f"><span>Notes</span><textarea class="inp" name="notes" placeholder="Completion notes, links, decisions…">${esc(t.notes || '')}</textarea></label>
+      <div style="margin-top:6px"><b style="font-size:13px">Updates</b>
+        <div style="display:flex;gap:8px;margin:8px 0"><input class="inp" id="updBody" placeholder="Add a progress update…"><button type="button" class="btn sm" data-act="addUpdate" data-id="${t.id}">Add</button></div>
+        <div id="updList"><div class="muted" style="font-size:12.5px">Loading…</div></div></div>
+    </div>
+    <div class="mf"><button type="button" class="btn danger" data-act="deleteTask" data-id="${t.id}">Delete task</button><span class="muted" style="font-size:12px">Saves automatically</span><div class="right"><button type="button" class="btn primary" data-act="close">Done</button></div></div></form>`, { onClose: refresh });
+  const form = ov.querySelector('form');
+  form.addEventListener('submit', e => e.preventDefault());
+  form.progress.addEventListener('input', e => { $('#pv').textContent = e.target.value + '%'; });
+  form.addEventListener('change', async e => {
+    const f = e.target.name; if (!f) return;
+    let v = e.target.value; v = typeof v === 'string' ? (v.trim() === '' ? null : v.trim()) : v;
+    if (f === 'title' && !v) { toast('A task needs a title', 'err'); return; }
+    if (f === 'progress' || f === 'stage_position') v = v === null ? null : Number(v);
+    const patch = { [f]: v };
+    if (f === 'status' && v === 'in_progress' && !t.start_date) patch.start_date = todayISO();
+    if (f === 'progress' && v === 100 && t.status !== 'done' && confirm('Progress is 100%. Mark this task as completed?')) patch.status = 'done';
+    if (f === 'progress' && v > 0 && t.status === 'todo') patch.status = 'in_progress';
+    if (patch.status === 'in_progress') {
+      // nothing extra for Phase 1 – dependencies arrive in Phase 2
+    }
+    const { data, error } = await sb.from('pc_tasks').update(patch).eq('id', id).select().single();
+    if (error) return fail(error);
+    Object.assign(t, data);
+    form.status.value = t.status; form.progress.value = t.progress; $('#pv').textContent = t.progress + '%';
+    if (patch.start_date) form.start_date.value = t.start_date;
+    form.querySelector('input[disabled]').value = t.completed_at ? fmtDate(t.completed_at) : '—';
+    flashSaved();
+  });
+  $('#updBody', ov).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addUpdate(id); } });
+  loadUpdates(id);
+}
+async function loadUpdates(id) {
+  const { data, error } = await sb.from('pc_task_updates').select('*').eq('task_id', id).order('created_at', { ascending:false });
+  const el = $('#updList'); if (!el) return;
+  if (error) { el.innerHTML = `<div class="muted">${esc(error.message)}</div>`; return; }
+  el.innerHTML = data.map(u => `<div class="upd"><div class="w">${fmtDate(u.created_at)} · ${fmtTime(u.created_at)}</div>${esc(u.body)}</div>`).join('') || '<div class="muted" style="font-size:12.5px">No updates yet.</div>';
+}
+async function addUpdate(id) {
+  const inp = $('#updBody'); const body = inp.value.trim(); if (!body) return;
+  const t = S.tasks.find(x => x.id === id);
+  const { error } = await sb.from('pc_task_updates').insert({ task_id: id, project_id: t.project_id, body, progress: t.progress });
+  if (error) return fail(error);
+  inp.value = ''; loadUpdates(id); flashSaved();
+}
+
+/* milestones */
+function msModal(m, pid) {
+  const isNew = !m;
+  m = m || { title:'', due_date:'', notes:'' };
+  const ov = openModal(`<form><div class="mh"><h2>${isNew ? 'New milestone' : 'Edit milestone'}</h2><button type="button" class="x" data-act="close">×</button></div>
+    <div class="mb"><label class="f"><span>Milestone</span><input class="inp" name="title" required value="${esc(m.title)}" autofocus></label>
+      <label class="f"><span>Due date</span><input class="inp" type="date" name="due_date" value="${esc(m.due_date || '')}"></label>
+      <label class="f"><span>Notes</span><textarea class="inp" name="notes" style="min-height:60px">${esc(m.notes || '')}</textarea></label></div>
+    <div class="mf">${isNew ? '' : `<button type="button" class="btn danger" data-act="deleteMs" data-id="${m.id}">Delete</button>`}<div class="right"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></div></form>`, { size:'sm' });
+  ov.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault(); const d = formData(e.target); if (!d.title) return;
+    const q = isNew ? sb.from('pc_milestones').insert({ ...d, project_id: pid }) : sb.from('pc_milestones').update(d).eq('id', m.id);
+    const { error } = await q; if (error) return fail(error);
+    closeModal(); refresh();
+  });
+}
+
+/* ---------- actions ---------- */
+async function updateTask(id, patch, msg) {
+  const t = S.tasks.find(x => x.id === id);
+  if (patch.status === 'in_progress' && t && !t.start_date) patch.start_date = todayISO();
+  const { error } = await sb.from('pc_tasks').update(patch).eq('id', id);
+  if (error) return fail(error);
+  if (msg) toast(msg);
+  refresh();
+}
+
+const actions = {
+  close: () => closeModal(),
+  signOut: async () => { await sb.auth.signOut(); },
+  newProject: (el, e) => { e.preventDefault(); newProject(); },
+  editProject: el => editProject(el.dataset.id),
+  editStages: el => editStages(el.dataset.id),
+  delStage: el => delStage(el.dataset.id),
+  tab: el => { UI.tab = el.dataset.tab; render(); },
+  mcol: el => { UI.mcol = el.dataset.col; render(); },
+  openTask: (el, e) => { if (e.target.closest('button') && e.target.closest('button') !== el) return; openTask(el.dataset.id); },
+  completeTask: el => { const t = S.tasks.find(x => x.id === el.dataset.id); el.style.cssText = 'background:var(--green);border-color:var(--green);color:#fff'; updateTask(el.dataset.id, { status:'done' }, `Completed “${t?.title || 'task'}”`); },
+  startTask: el => updateTask(el.dataset.id, { status:'in_progress' }, 'Moved to In progress'),
+  moveTask: el => updateTask(el.dataset.id, { status: el.dataset.to }),
+  deleteTask: async el => {
+    const t = S.tasks.find(x => x.id === el.dataset.id);
+    if (!confirm(`Delete the task “${t.title}”? This can't be undone (it stays in the history log).`)) return;
+    const { error } = await sb.from('pc_tasks').delete().eq('id', t.id); if (error) return fail(error);
+    $('#ov')._onClose = null; closeModal(); toast('Task deleted'); refresh();
+  },
+  addUpdate: el => addUpdate(el.dataset.id),
+  setStage: async el => {
+    const r = route(); const p = projectById(r.id); const pos = Number(el.dataset.pos);
+    if (!p || pos === p.current_stage) return;
+    const st = stagesOf(p.id).find(s => s.position === pos);
+    if (!confirm(`Set the current stage to “${st.name}”?`)) return;
+    const patch = { current_stage: pos };
+    if (p.status === 'not_started') patch.status = 'in_progress';
+    const { error } = await sb.from('pc_projects').update(patch).eq('id', p.id); if (error) return fail(error);
+    toast('Stage updated'); refresh();
+  },
+  archiveProject: async el => {
+    const p = projectById(el.dataset.id);
+    if (!confirm(`Archive “${p.name}”? It leaves the Control Centre but keeps all its history. You can restore it from the Archive.`)) return;
+    const { error } = await sb.from('pc_projects').update({ archived_at: new Date().toISOString() }).eq('id', p.id); if (error) return fail(error);
+    toast('Project archived'); location.hash = '#/archive';
+  },
+  restoreProject: async el => {
+    const { error } = await sb.from('pc_projects').update({ archived_at: null }).eq('id', el.dataset.id); if (error) return fail(error);
+    toast('Project restored'); refresh();
+  },
+  deleteProject: async el => {
+    const p = projectById(el.dataset.id);
+    const typed = prompt(`This permanently deletes “${p.name}” with all its tasks, milestones and stages.\nArchiving is usually better.\n\nType DELETE to confirm:`);
+    if (typed !== 'DELETE') return;
+    const { error } = await sb.from('pc_projects').delete().eq('id', p.id); if (error) return fail(error);
+    const ov = $('#ov'); if (ov) ov._onClose = null; closeModal();
+    toast('Project deleted'); location.hash = '#/'; refresh();
+  },
+  newMs: el => msModal(null, el.dataset.pid),
+  editMs: el => msModal(S.milestones.find(m => m.id === el.dataset.id)),
+  toggleMs: async el => {
+    const m = S.milestones.find(x => x.id === el.dataset.id);
+    const { error } = await sb.from('pc_milestones').update({ done_at: m.done_at ? null : new Date().toISOString() }).eq('id', m.id);
+    if (error) return fail(error); refresh();
+  },
+  deleteMs: async el => {
+    if (!confirm('Delete this milestone?')) return;
+    const { error } = await sb.from('pc_milestones').delete().eq('id', el.dataset.id); if (error) return fail(error);
+    closeModal(); refresh();
+  },
+  forgot: async () => {
+    const email = $('#authForm').email.value.trim();
+    if (!email) { $('#authErr').textContent = 'Enter your email first.'; return; }
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    $('#authErr').textContent = error ? error.message : '';
+    if (!error) toast('Password reset email sent');
+  },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const fn = actions[el.dataset.act]; if (!fn) return;
+  if (el.tagName === 'A' && el.dataset.act === 'close') { closeModal(); return; }
+  if (el.tagName === 'BUTTON' || el.dataset.act !== 'openTask') e.preventDefault?.();
+  e.stopPropagation();
+  fn(el, e);
+});
+
+/* quick add + notes */
+document.addEventListener('submit', async e => {
+  const f = e.target;
+  if (f.dataset.qadd) {
+    e.preventDefault(); const title = f.t.value.trim(); if (!title) return;
+    const p = projectById(f.dataset.qadd);
+    const { error } = await sb.from('pc_tasks').insert({ project_id: p.id, title, stage_position: p.current_stage });
+    if (error) return fail(error);
+    await refresh(); $('form[data-qadd] input')?.focus();
+  } else if (f.id === 'authForm') {
+    e.preventDefault(); const err = $('#authErr'); err.textContent = '';
+    const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    if (S.recovery) {
+      const { error } = await sb.auth.updateUser({ password: f.pw.value });
+      btn.disabled = false;
+      if (error) { err.textContent = error.message; return; }
+      S.recovery = false; history.replaceState(null, '', location.pathname); toast('Password updated'); boot();
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
+      btn.disabled = false;
+      if (error) err.textContent = error.message === 'Invalid login credentials' ? 'Email or password not recognised.' : error.message;
+    }
+  }
+});
+let notesTimer;
+document.addEventListener('input', e => {
+  const id = e.target.dataset?.pnotes; if (!id) return;
+  clearTimeout(notesTimer);
+  notesTimer = setTimeout(async () => {
+    const v = e.target.value;
+    const { error } = await sb.from('pc_projects').update({ notes: v || null }).eq('id', id);
+    if (error) return fail(error); const p = projectById(id); if (p) p.notes = v; flashSaved('notesSaved');
+  }, 900);
+});
+
+/* drag & drop on the task board */
+let dragId = null;
+document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-drag]'); if (!c) return; dragId = c.dataset.drag; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
+document.addEventListener('dragend', e => { e.target.closest?.('[data-drag]')?.classList.remove('dragging'); document.querySelectorAll('.col.over').forEach(c => c.classList.remove('over')); });
+document.addEventListener('dragover', e => { const col = e.target.closest?.('[data-drop]'); if (!col || !dragId) return; e.preventDefault(); document.querySelectorAll('.col.over').forEach(c => c !== col && c.classList.remove('over')); col.classList.add('over'); });
+document.addEventListener('drop', e => {
+  const col = e.target.closest?.('[data-drop]'); if (!col || !dragId) return; e.preventDefault();
+  const id = dragId; dragId = null; col.classList.remove('over');
+  const t = S.tasks.find(x => x.id === id); if (!t || t.status === col.dataset.drop) return;
+  t.status = col.dataset.drop; render();
+  updateTask(id, { status: col.dataset.drop }, col.dataset.drop === 'done' ? `Completed “${t.title}”` : null);
+});
+
+/* ---------- boot ---------- */
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  S.user = session?.user || null;
+  if (location.hash.includes('type=recovery')) S.recovery = true;
+  render();
+  if (S.user && !S.recovery) { try { await load(); } catch (e) { fail(e); } render(); }
+}
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') { S.recovery = true; S.user = session?.user || null; render(); return; }
+  const was = S.user?.id; S.user = session?.user || null;
+  if (event === 'SIGNED_OUT') { S.loaded = false; S.projects = []; S.tasks = []; render(); }
+  else if (event === 'SIGNED_IN' && was !== S.user?.id) { S.loaded = false; render(); setTimeout(() => load().then(render).catch(fail), 0); }
+});
+// refresh when returning to the tab so the dashboard never shows stale figures
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user && S.loaded && !$('#ov')) refresh(); });
+boot();
+</script>
+</body>
+</html>
